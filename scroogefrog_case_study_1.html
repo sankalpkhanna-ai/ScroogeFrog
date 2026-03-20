@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ScroogeFrog AI Antifraud — Strategy Case Study</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --ink: #0a0a0a;
+    --paper: #f5f0e8;
+    --paper-alt: #ece7db;
+    --accent: #c8410a;
+    --accent-muted: #e8a07a;
+    --gold: #b8860b;
+    --mid: #6b6055;
+    --light-rule: #d4cec5;
+    --green: #2d6a4f;
+    --red: #9b2226;
+    --blue: #1a4a6e;
+    --warn: #f4a261;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  /* COVER PAGE */
+  .cover {
+    min-height: 100vh;
+    background: var(--ink);
+    color: var(--paper);
+    display: grid;
+    grid-template-rows: 1fr auto;
+    padding: 64px;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 80px,
+      rgba(255,255,255,0.02) 80px,
+      rgba(255,255,255,0.02) 81px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 80px,
+      rgba(255,255,255,0.02) 80px,
+      rgba(255,255,255,0.02) 81px
+    );
+  }
+  .cover-accent-bar {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 8px;
+    background: var(--accent);
+  }
+  .cover-top { position: relative; z-index: 1; }
+  .cover-tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent-muted);
+    margin-bottom: 48px;
+  }
+  .cover h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(36px, 6vw, 68px);
+    font-weight: 900;
+    line-height: 1.05;
+    max-width: 800px;
+    margin-bottom: 32px;
+  }
+  .cover h1 span { color: var(--accent); }
+  .cover-sub {
+    font-size: 18px;
+    font-weight: 300;
+    color: rgba(245,240,232,0.6);
+    max-width: 520px;
+    line-height: 1.5;
+  }
+  .cover-bottom {
+    position: relative; z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-top: 48px;
+    border-top: 1px solid rgba(255,255,255,0.1);
+  }
+  .cover-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: rgba(245,240,232,0.4);
+    line-height: 2;
+  }
+  .cover-meta strong { color: rgba(245,240,232,0.7); }
+  .cover-classification {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    padding: 6px 12px;
+    text-transform: uppercase;
+  }
+
+  /* NAV / TOC */
+  .toc-section {
+    background: var(--paper-alt);
+    padding: 64px;
+    border-bottom: 2px solid var(--ink);
+  }
+  .toc-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--mid);
+    margin-bottom: 32px;
+  }
+  .toc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0;
+  }
+  .toc-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--light-rule);
+    text-decoration: none;
+    color: var(--ink);
+    transition: color 0.2s;
+  }
+  .toc-item:hover { color: var(--accent); }
+  .toc-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    min-width: 28px;
+    padding-top: 2px;
+  }
+  .toc-title { font-weight: 500; font-size: 14px; }
+
+  /* MAIN CONTENT */
+  .report-body {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 80px 64px;
+  }
+
+  /* SECTION */
+  .section {
+    margin-bottom: 80px;
+    padding-bottom: 80px;
+    border-bottom: 1px solid var(--light-rule);
+  }
+  .section:last-child { border-bottom: none; }
+  .section-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    margin-bottom: 40px;
+  }
+  .section-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    padding-top: 6px;
+    min-width: 32px;
+  }
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  h3 {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 36px 0 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--accent-muted);
+  }
+  h4 {
+    font-weight: 600;
+    font-size: 15px;
+    margin: 24px 0 8px;
+  }
+  p { margin-bottom: 16px; color: #2a2318; }
+  p:last-child { margin-bottom: 0; }
+
+  /* CALLOUT BOXES */
+  .callout {
+    border-left: 4px solid var(--accent);
+    background: rgba(200,65,10,0.05);
+    padding: 20px 24px;
+    margin: 24px 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .callout.green { border-color: var(--green); background: rgba(45,106,79,0.05); }
+  .callout.blue { border-color: var(--blue); background: rgba(26,74,110,0.05); }
+  .callout.warn { border-color: var(--gold); background: rgba(184,134,11,0.06); }
+  .callout-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--mid);
+    margin-bottom: 8px;
+  }
+  .callout p { margin-bottom: 0; }
+
+  /* BULLET LISTS */
+  ul.report-list { list-style: none; padding: 0; margin: 16px 0; }
+  ul.report-list li {
+    padding: 8px 0 8px 20px;
+    position: relative;
+    border-bottom: 1px solid var(--light-rule);
+    color: #2a2318;
+  }
+  ul.report-list li:last-child { border-bottom: none; }
+  ul.report-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+  }
+  ul.report-list.check li::before { content: '✓'; color: var(--green); }
+  ul.report-list.cross li::before { content: '✗'; color: var(--red); }
+
+  /* GRID CARDS */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .card {
+    background: white;
+    border: 1px solid var(--light-rule);
+    padding: 20px;
+    border-radius: 2px;
+  }
+  .card-icon {
+    font-size: 20px;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    font-weight: 600;
+    font-size: 13px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .card-body { font-size: 13px; color: var(--mid); }
+
+  /* FLOW DIAGRAM (CSS) */
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 24px 0;
+    align-items: stretch;
+  }
+  .flow-step {
+    flex: 1;
+    min-width: 100px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 14px 12px;
+    font-size: 12px;
+    font-family: 'IBM Plex Mono', monospace;
+    text-align: center;
+    position: relative;
+  }
+  .flow-step:not(:last-child)::after {
+    content: '▶';
+    position: absolute;
+    right: -12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--accent);
+    font-size: 14px;
+    z-index: 1;
+  }
+  .flow-step.accent { background: var(--accent); }
+  .flow-step.mid { background: var(--mid); }
+  .flow-num {
+    display: block;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: rgba(245,240,232,0.5);
+    margin-bottom: 4px;
+    text-transform: uppercase;
+  }
+
+  /* PRICING TABLE */
+  .pricing-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    font-size: 13px;
+  }
+  .pricing-table th {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 12px 16px;
+    text-align: left;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 400;
+  }
+  .pricing-table th.highlight { background: var(--accent); }
+  .pricing-table td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--light-rule);
+    vertical-align: top;
+  }
+  .pricing-table tr:hover td { background: rgba(200,65,10,0.03); }
+  .pricing-table .price {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  /* COMPARISON TABLE */
+  .comp-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 24px 0;
+    font-size: 13px;
+  }
+  .comp-table th {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 11px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 400;
+  }
+  .comp-table th.sf { background: var(--accent); }
+  .comp-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--light-rule);
+    font-size: 12px;
+    vertical-align: middle;
+  }
+  .comp-table tr:nth-child(even) td { background: rgba(0,0,0,0.02); }
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .badge.yes { background: rgba(45,106,79,0.15); color: var(--green); }
+  .badge.no { background: rgba(155,34,38,0.1); color: var(--red); }
+  .badge.partial { background: rgba(184,134,11,0.1); color: var(--gold); }
+
+  /* SWOT */
+  .swot-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border: 1px solid var(--ink);
+    margin: 24px 0;
+  }
+  .swot-cell {
+    padding: 24px;
+    border: 1px solid rgba(0,0,0,0.1);
+  }
+  .swot-cell.s { background: rgba(45,106,79,0.06); }
+  .swot-cell.w { background: rgba(155,34,38,0.06); }
+  .swot-cell.o { background: rgba(26,74,110,0.06); }
+  .swot-cell.t { background: rgba(244,162,97,0.1); }
+  .swot-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    font-weight: 500;
+  }
+  .swot-cell.s .swot-label { color: var(--green); }
+  .swot-cell.w .swot-label { color: var(--red); }
+  .swot-cell.o .swot-label { color: var(--blue); }
+  .swot-cell.t .swot-label { color: var(--gold); }
+  .swot-cell ul { list-style: none; padding: 0; }
+  .swot-cell ul li { font-size: 13px; padding: 4px 0; border-bottom: 1px solid rgba(0,0,0,0.06); color: #2a2318; }
+  .swot-cell ul li:last-child { border-bottom: none; }
+
+  /* SIGNAL CHIPS */
+  .signal-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0;
+  }
+  .signal-chip {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    border: 1px solid var(--light-rule);
+    background: white;
+    border-radius: 2px;
+    color: var(--ink);
+  }
+  .signal-chip.primary { border-color: var(--accent); color: var(--accent); background: rgba(200,65,10,0.04); }
+
+  /* VERDICT */
+  .verdict-bar {
+    background: #fff8f0;
+    color: var(--ink);
+    border: 2px solid var(--accent);
+    padding: 40px 48px;
+    margin: 48px 0 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .verdict-bar::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 6px;
+    background: var(--accent);
+  }
+  .verdict-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+  .verdict-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    line-height: 1.6;
+    max-width: 680px;
+    color: #1a1a1a;
+  }
+
+  /* SCORE METERS */
+  .score-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .score-item { padding: 16px; background: white; border: 1px solid var(--light-rule); }
+  .score-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--mid); margin-bottom: 8px; }
+  .score-bar-bg { height: 6px; background: var(--light-rule); border-radius: 3px; margin-bottom: 6px; }
+  .score-bar-fill { height: 6px; border-radius: 3px; background: var(--accent); }
+  .score-val { font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 500; }
+
+  /* FOOTER */
+  .report-footer {
+    background: var(--ink);
+    color: rgba(245,240,232,0.4);
+    text-align: center;
+    padding: 32px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+  }
+
+  /* ASSUMPTION TAG */
+  .assume {
+    display: inline-block;
+    background: rgba(184,134,11,0.12);
+    color: var(--gold);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    padding: 1px 6px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    vertical-align: middle;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--light-rule);
+    margin: 32px 0;
+  }
+
+  @media (max-width: 700px) {
+    .cover { padding: 32px; }
+    .toc-section { padding: 32px; }
+    .report-body { padding: 40px 24px; }
+    .swot-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- COVER -->
+<div class="cover">
+  <div class="cover-accent-bar"></div>
+  <div class="cover-top">
+    <div class="cover-tag">Strategy Case Study · Ad Fraud Detection · AI/ML Analysis</div>
+    <h1>ScroogeFrog<br/><span>AI Antifraud</span></h1>
+    <p class="cover-sub">A senior strategy consultant's deep-dive into the business model, technology architecture, competitive positioning, and long-term scalability of an emerging ad-fraud detection platform.</p>
+  </div>
+  <div class="cover-bottom">
+    <div class="cover-meta">
+      <strong>Analyst</strong> — Senior Strategy Consultant (ex-McKinsey/Bain Framework)<br/>
+      <strong>Date</strong> — March 2026<br/>
+      <strong>Source</strong> — ai.scroogefrog.com (primary); industry benchmarks (secondary)<br/>
+      <strong>Jurisdiction</strong> — Estonia-HQ · Ukraine Dev · Singapore APAC
+    </div>
+    <div class="cover-classification">Confidential · For Review</div>
+  </div>
+</div>
+
+<!-- TOC -->
+<div class="toc-section">
+  <div class="toc-label">Contents</div>
+  <div class="toc-grid">
+    <a href="#s1" class="toc-item"><span class="toc-num">01</span><span class="toc-title">Executive Summary</span></a>
+    <a href="#s2" class="toc-item"><span class="toc-num">02</span><span class="toc-title">Problem Statement</span></a>
+    <a href="#s3" class="toc-item"><span class="toc-num">03</span><span class="toc-title">Product Deep Dive</span></a>
+    <a href="#s4" class="toc-item"><span class="toc-num">04</span><span class="toc-title">Technology & AI Layer</span></a>
+    <a href="#s5" class="toc-item"><span class="toc-num">05</span><span class="toc-title">Business Model</span></a>
+    <a href="#s6" class="toc-item"><span class="toc-num">06</span><span class="toc-title">Competitive Landscape</span></a>
+    <a href="#s7" class="toc-item"><span class="toc-num">07</span><span class="toc-title">Use Cases</span></a>
+    <a href="#s8" class="toc-item"><span class="toc-num">08</span><span class="toc-title">Strengths & Weaknesses</span></a>
+    <a href="#s9" class="toc-item"><span class="toc-num">09</span><span class="toc-title">Expansion Opportunities</span></a>
+    <a href="#s10" class="toc-item"><span class="toc-num">10</span><span class="toc-title">Final Verdict</span></a>
+  </div>
+</div>
+
+<!-- REPORT BODY -->
+<div class="report-body">
+
+  <!-- S1 -->
+  <div class="section" id="s1">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2 class="section-title">Executive Summary</h2>
+    </div>
+
+    <div class="callout blue">
+      <div class="callout-label">One-Line Thesis</div>
+      <p>ScroogeFrog AI is a SaaS-native ad-fraud detection platform targeting SMB and mid-market advertisers who are bleeding budget to invalid traffic — and can't tell where it's going.</p>
+    </div>
+
+    <h3>What It Is</h3>
+    <p>ScroogeFrog AI Antifraud is a cloud-based platform combining real-time traffic auditing, Google Ads campaign analysis, and AI-powered recommendations to detect bot traffic and fraudulent clicks. Headquartered in Estonia (EU legal entity), with development in Ukraine and a Singapore node for APAC reach. Founded 2007 — a legacy product repositioned around AI capabilities post-2022.</p>
+
+    <h3>Key Value Proposition</h3>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-icon">🎯</div>
+        <div class="card-title">Budget Protection</div>
+        <div class="card-body">Stops fraudulent clicks from consuming Google Ads spend before the damage compounds.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🤖</div>
+        <div class="card-title">Simplicity-as-Moat</div>
+        <div class="card-body">Unlike enterprise tools, ScroogeFrog translates complex fraud signals into plain-language actions anyone can follow.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">📩</div>
+        <div class="card-title">Refund Automation</div>
+        <div class="card-body">Generates refund request letters to ad networks (Google Ads) — a high-value, rarely offered feature in the SMB tier.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔬</div>
+        <div class="card-title">Custom Model Training</div>
+        <div class="card-body">Dataset processor product lets enterprises submit raw data (1M+ rows) for bespoke model training. Results-first, pay-after model.</div>
+      </div>
+    </div>
+
+    <h3>Target Customers</h3>
+    <ul class="report-list">
+      <li><strong>Primary:</strong> SMB and mid-market performance marketers running Google Ads campaigns with no internal fraud analytics team</li>
+      <li><strong>Secondary:</strong> Performance marketing agencies managing multiple client Google Ads accounts (MCC-level integration is offered at Medium+ tiers)</li>
+      <li><strong>Tertiary:</strong> Ad networks, affiliate networks, and DSPs with large raw click/impression datasets needing custom fraud scoring (Dataset Processor)</li>
+      <li><strong>Geography:</strong> CEE/CIS origin with explicit ambition for English-language global markets (EST entity + SG + EN-first website)</li>
+    </ul>
+  </div>
+
+  <!-- S2 -->
+  <div class="section" id="s2">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2 class="section-title">Problem Statement</h2>
+    </div>
+
+    <h3>The Ad Fraud Epidemic</h3>
+    <p>Digital ad fraud costs advertisers an estimated <strong>$80B–$100B annually</strong> by 2026. Unlike payment fraud, the victim (the advertiser) rarely knows money was stolen — because channel reporting is provided by the same ecosystem that benefits from inflated click volumes.</p>
+
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-icon">🤖</div>
+        <div class="card-title">Bot Traffic</div>
+        <div class="card-body">Automated scripts simulate human clicks, inflating CTRs and depleting CPCs without generating any real lead intent.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🖱️</div>
+        <div class="card-title">Click Farms</div>
+        <div class="card-body">Human-operated click farms in low-cost markets generate traffic that mimics legitimate behavior but produces zero conversion value.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">⚔️</div>
+        <div class="card-title">Competitor Click Fraud</div>
+        <div class="card-body">Competitors systematically click rival ads to exhaust daily budgets — a common, largely unaddressed attack vector.</div>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌐</div>
+        <div class="card-title">Invalid Publisher Traffic</div>
+        <div class="card-body">Display/GDN partners sending low-quality or fabricated traffic that Google's own systems miss or are incentivized to ignore.</div>
+      </div>
+    </div>
+
+    <h3>Why Current Solutions Fail</h3>
+    <p>Google's native protection catches only the most obvious invalid clicks, with incentives misaligned — their revenue comes from clicks, not from protecting advertisers. Enterprise solutions (Sift, DoubleVerify) start at $30K+/year and are built for checkout fraud, not ad traffic. Legacy rule-based tools use static IP blacklists that modern bots easily evade.</p>
+
+    <ul class="report-list">
+      <li><strong>Platform blind spots:</strong> Google reports are aggregate and opaque; they don't tell you <em>which</em> keywords, campaigns, or audience segments are being attacked</li>
+      <li><strong>Enterprise solutions overkill:</strong> Riskified and Sift are designed for e-commerce checkout flows — not ad traffic — and start at $30K+/year enterprise contracts</li>
+      <li><strong>Static rule-based tools:</strong> Legacy tools use IP blacklists and known datacenter ranges; sophisticated modern bots rotate IPs and mimic human behavior (mouse movement, scroll, session time)</li>
+      <li><strong>No refund workflow:</strong> Even if fraud is detected, most SMBs don't know how to claim refunds from Google Ads — leaving money on the table</li>
+      <li><strong>Data silos:</strong> Attribution tools (GA4, etc.) don't cross-reference click-level fraud signals with on-site behavioral signals</li>
+    </ul>
+  </div>
+
+  <!-- S3 -->
+  <div class="section" id="s3">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2 class="section-title">Product Deep Dive</h2>
+    </div>
+
+    <h3>Core Feature Modules</h3>
+    <div class="card-grid">
+      <div class="card">
+        <div class="card-title">Traffic Audit</div>
+        <div class="card-body">JavaScript tracking code deployed on client's site. Captures all visitor sessions, classifies them as legitimate vs. fraudulent, flags bot patterns in real-time. Up to 20M clicks/month on Pro plan.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Google Ads Audit</div>
+        <div class="card-body">Connects to client's Google Ads account via OAuth. Analyzes campaign, ad group, keyword, and placement-level data. Identifies which specific campaigns and keywords show abnormal click patterns.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">AI Recommendations</div>
+        <div class="card-body">After fraud is detected, the system generates explicit action items: pause this keyword, block this IP range, reallocate this budget — written for non-technical users.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Refund Letter Engine</div>
+        <div class="card-body">Generates structured documentation and letters for Google Ads invalid click refund requests — a legally and procedurally complex task automated into a single click.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Dataset Processor</div>
+        <div class="card-body">B2B professional service layer. Clients submit 1M+ row datasets. ScroogeFrog builds and trains a custom AI model. Paid only on successful results — risk-sharing model.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">MCC Integration</div>
+        <div class="card-body">Agency-tier feature. Manages fraud detection across multiple client Google Ads accounts from a single dashboard — critical for managing portfolios of 5–50 clients.</div>
+      </div>
+    </div>
+
+    <h3>Step-by-Step Detection Flow</h3>
+    <div class="flow">
+      <div class="flow-step"><span class="flow-num">Step 01</span>JS Tag Fire</div>
+      <div class="flow-step"><span class="flow-num">Step 02</span>Signal Capture</div>
+      <div class="flow-step accent"><span class="flow-num">Step 03</span>AI Scoring</div>
+      <div class="flow-step"><span class="flow-num">Step 04</span>Classification</div>
+      <div class="flow-step mid"><span class="flow-num">Step 05</span>Action Output</div>
+    </div>
+
+    <h4>Stage 1 — JS Tag Fires on Page Load</h4>
+    <p>A lightweight snippet (similar to GTM/GA) deploys on the advertiser's landing page, capturing every visit at point of entry before bounce or conversion.</p>
+
+    <h4>Stage 2 — Multi-Signal Collection</h4>
+    <p>In milliseconds: device fingerprint, browser properties, behavioral cues (mouse movement, scroll velocity, time-to-first-action), network data, and referral context (UTM, gclid). A server-side code layer cross-validates to prevent client-side spoofing.</p>
+
+    <h4>Stage 3 — Model Inference (LSTM + Gradient Boosting)</h4>
+    <p>LSTM processes the sequential behavioral pattern (time-series of events). Gradient boosting evaluates the static feature vector (device, IP, UTM anomaly). Both outputs combine into a single fraud probability score (0–1).</p>
+
+    <h4>Stage 4 — Classification & Stage 5 — Action Output</h4>
+    <p>Sessions above the fraud threshold are tied back to originating campaign/keyword. The dashboard surfaces: fraud %, flagged campaigns, keyword pause recommendations, and a prefilled Google Ads refund request — no raw data, only human-readable next steps.</p>
+
+    <h3>Fraud Types Detected <span class="assume">Inferred</span></h3>
+    <ul class="report-list">
+      <li><strong>Bot traffic</strong> — Automated scripts with non-human behavioral patterns (no mouse movement, instant page load-to-click, abnormal session time)</li>
+      <li><strong>Click farms</strong> — Human-operated but with repetitive patterns, concentrated IP blocks, or geo-anomalies vs. campaign targeting</li>
+      <li><strong>Competitor click fraud</strong> — High-frequency clicks from same IP/device ranges against branded keywords</li>
+      <li><strong>Invalid publisher traffic</strong> — GDN/Display placements sending traffic that doesn't engage post-click (instant bounce, no scroll, no form interaction)</li>
+      <li><strong>Impression fraud</strong> — Abnormal impression-to-click ratios suggesting fabricated view counts</li>
+      <li><strong>Conversion spoofing</strong> — Fake leads/form fills designed to fool smart bidding algorithms into spending more on fraudulent sources</li>
+    </ul>
+  </div>
+
+  <!-- S4 -->
+  <div class="section" id="s4">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2 class="section-title">Technology & AI Layer</h2>
+    </div>
+
+    <div class="callout warn">
+      <div class="callout-label">Transparency Note</div>
+      <p>ScroogeFrog explicitly discloses two ML models (LSTM + Gradient Boosting) and references ML library usage. Much of what follows is informed inference based on known patterns in the ad-fraud detection domain — labeled accordingly.</p>
+    </div>
+
+    <h3>Confirmed AI/ML Architecture</h3>
+
+    <h4>Model 1 — Long Short-Term Memory Network (LSTM)</h4>
+    <p>LSTMs learn patterns in sequential data — ideal for behavioral analysis. A human arriving via Google Ads typically spends 8–45 seconds before clicking a CTA; a bot completes the same sequence in under 0.3 seconds with no intermediate events. LSTM detects this.</p>
+
+    <h4>Model 2 — Gradient Boosting (XGBoost / LightGBM) <span class="assume">Inferred</span></h4>
+    <p>Dominant approach for tabular fraud classification. Handles high-cardinality features (IPs, device types, campaign IDs) with immunity to missing values. Faster to train than neural nets on structured data — the workhouse for real-time scoring.</p>
+
+    <h3>Data Signals (Input Features) <span class="assume">Partially Inferred</span></h3>
+    <div class="signal-row">
+      <span class="signal-chip primary">IP Address + ASN</span>
+      <span class="signal-chip primary">User Agent</span>
+      <span class="signal-chip primary">Mouse Velocity</span>
+      <span class="signal-chip primary">Scroll Depth</span>
+      <span class="signal-chip primary">Session Duration</span>
+      <span class="signal-chip">Time-to-First-Click</span>
+      <span class="signal-chip">Browser Fingerprint</span>
+      <span class="signal-chip">Viewport Size</span>
+      <span class="signal-chip">Referrer / gclid</span>
+      <span class="signal-chip">UTM Parameters</span>
+      <span class="signal-chip">Geolocation vs. Targeting Match</span>
+      <span class="signal-chip">Click Frequency (same IP)</span>
+      <span class="signal-chip">Cookie / LocalStorage State</span>
+      <span class="signal-chip">JavaScript Execution Speed</span>
+      <span class="signal-chip">Conversion Server Signal</span>
+    </div>
+
+    <h3>Processing Architecture</h3>
+    <p>Based on their stated feature of <strong>real-time fraud detection</strong>, the system operates on a dual-track architecture:</p>
+
+    <table class="pricing-table">
+      <tr>
+        <th>Mode</th>
+        <th>Latency</th>
+        <th>Model</th>
+        <th>Purpose</th>
+      </tr>
+      <tr>
+        <td><strong>Real-time (online)</strong></td>
+        <td class="price">&lt;100ms</td>
+        <td>Lightweight GBM / rule-based pre-filter</td>
+        <td>Immediate session scoring, IP blocking, tag suppression</td>
+      </tr>
+      <tr>
+        <td><strong>Near-real-time</strong></td>
+        <td class="price">&lt;60s</td>
+        <td>LSTM behavioral sequence model</td>
+        <td>Pattern scoring once enough behavioral events accumulate</td>
+      </tr>
+      <tr>
+        <td><strong>Batch (nightly)</strong></td>
+        <td class="price">Daily</td>
+        <td>Full campaign analysis + retraining signals</td>
+        <td>Dashboard reports, refund letter data, keyword recommendations</td>
+      </tr>
+    </table>
+
+    <h3>Likely Tech Stack <span class="assume">Inferred</span></h3>
+    <ul class="report-list">
+      <li><strong>Frontend SDK:</strong> Vanilla JS snippet (like GA tag) for zero-friction integration; React-based dashboard</li>
+      <li><strong>Backend:</strong> Python-based ML stack (Scikit-learn, XGBoost, TensorFlow/Keras for LSTM); likely FastAPI or Django for API layer</li>
+      <li><strong>Data pipeline:</strong> Kafka or Redis Streams for real-time event ingestion; PostgreSQL or ClickHouse for analytics storage</li>
+      <li><strong>Google Ads Integration:</strong> OAuth 2.0 + Google Ads API (for campaign-level data pull); MCC support confirms use of Google's manager account API scopes</li>
+      <li><strong>Infrastructure:</strong> AWS or GCP (EU region for GDPR compliance); likely Kubernetes for model serving</li>
+      <li><strong>Payments:</strong> Stripe (explicitly disclosed on plans page)</li>
+    </ul>
+
+    <h3>Three-Code Integration Architecture</h3>
+    <ul class="report-list">
+      <li><strong>Step 1 — JavaScript Code:</strong> Client-side behavioral capture (browser fingerprinting, event tracking)</li>
+      <li><strong>Step 2 — Conversions Code:</strong> Ties fraud signals to actual lead/purchase outcomes</li>
+      <li><strong>Step 3 — Server Code:</strong> Server-side validation — prevents sophisticated bots from spoofing client-side signals</li>
+    </ul>
+  </div>
+
+  <!-- S5 -->
+  <div class="section" id="s5">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2 class="section-title">Business Model</h2>
+    </div>
+
+    <h3>Revenue Architecture</h3>
+    <p>ScroogeFrog runs a <strong>dual-track model</strong>: self-serve SaaS for SMB/mid-market, and a custom AI professional services track (Dataset Processor) for enterprise. Classic PLG + enterprise hybrid — low-CAC SaaS ARR at the base, high-ACV deals at the top.</p>
+
+    <h3>Subscription Tier Analysis</h3>
+    <table class="pricing-table">
+      <tr>
+        <th>Plan</th>
+        <th class="highlight">Monthly Price</th>
+        <th>Annual Price</th>
+        <th>Sites</th>
+        <th>Google Accounts</th>
+        <th>Traffic Audit Clicks</th>
+        <th>Ideal Customer</th>
+      </tr>
+      <tr>
+        <td><strong>Lite</strong></td>
+        <td class="price">$99/mo</td>
+        <td>$599/yr (~50% off)</td>
+        <td>3</td>
+        <td>1</td>
+        <td>200K</td>
+        <td>Solo marketer / early-stage startup</td>
+      </tr>
+      <tr>
+        <td><strong>Medium</strong></td>
+        <td class="price">$249/mo</td>
+        <td>$1,499/yr</td>
+        <td>10</td>
+        <td>5</td>
+        <td>2M</td>
+        <td>Growing brand / small agency (5–10 clients)</td>
+      </tr>
+      <tr>
+        <td><strong>Pro</strong></td>
+        <td class="price">$499/mo</td>
+        <td>$2,999/yr</td>
+        <td>100</td>
+        <td>100</td>
+        <td>20M</td>
+        <td>Large agency / performance marketing team</td>
+      </tr>
+      <tr>
+        <td><strong>Custom</strong></td>
+        <td class="price">Contact</td>
+        <td>Contact</td>
+        <td>Unlimited</td>
+        <td>Unlimited</td>
+        <td>Unlimited</td>
+        <td>Ad networks, DSPs, large enterprises</td>
+      </tr>
+    </table>
+
+    <div class="callout warn">
+      <div class="callout-label">Pricing Insight</div>
+      <p>The 50% annual discount is extremely aggressive — it essentially prices annual as 6 months free. This signals a strong bias toward LTV-first thinking and suggests the company prioritizes annual conversion over monthly cash flow. At scale, this increases customer stickiness and reduces churn risk.</p>
+    </div>
+
+    <h3>Unit Economics Estimate <span class="assume">Inferred</span></h3>
+    <ul class="report-list">
+      <li><strong>Blended ARPU:</strong> ~$200–$250/month (assuming 40% Lite, 40% Medium, 20% Pro distribution)</li>
+      <li><strong>CAC:</strong> Low — given self-serve PLG model with free trial. Estimated $150–$500 per customer through content/SEO</li>
+      <li><strong>Gross Margin:</strong> 70–80% — typical for SaaS; ML inference costs are modest at these traffic volumes</li>
+      <li><strong>Payback Period:</strong> 2–3 months (favorable for SaaS)</li>
+    </ul>
+
+    <h3>Dataset Processor — B2B Enterprise Track</h3>
+    <p>The "results first, pay after" model dramatically lowers buyer resistance while generating proprietary training data. Each enterprise dataset makes ScroogeFrog's models smarter at zero incremental cost — a compounding data flywheel.</p>
+    <ul class="report-list">
+      <li>Minimum dataset: 1M+ rows (impressions, clicks, conversions)</li>
+      <li>Workflow: NDA → Submit → Feasibility → Train → Report → Approve → Pay</li>
+      <li>Estimated ACV: <span class="assume">Inferred</span> $5,000–$50,000 per engagement</li>
+    </ul>
+
+    <h3>Integration Model</h3>
+    <ul class="report-list">
+      <li><strong>JavaScript Tag:</strong> Frictionless 10-minute integration — same pattern as Google Analytics, Hotjar</li>
+      <li><strong>Google OAuth:</strong> API connection to Google Ads / MCC — one-click authorization</li>
+      <li><strong>No native CRM/CDP integration mentioned:</strong> A gap — no Salesforce, HubSpot, or Segment connector visible <span class="assume">Gap</span></li>
+    </ul>
+  </div>
+
+  <!-- S6 -->
+  <div class="section" id="s6">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2 class="section-title">Competitive Landscape</h2>
+    </div>
+
+    <h3>Competitor Matrix</h3>
+    <table class="comp-table">
+      <tr>
+        <th>Capability</th>
+        <th class="sf">ScroogeFrog AI</th>
+        <th>ClickCease</th>
+        <th>TrafficGuard</th>
+        <th>DoubleVerify</th>
+        <th>Sift</th>
+        <th>Stripe Radar</th>
+      </tr>
+      <tr>
+        <td>Google Ads specific protection</td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge partial">Partial</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+      </tr>
+      <tr>
+        <td>Real-time bot blocking</td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge partial">Partial</span></td>
+      </tr>
+      <tr>
+        <td>Refund letter automation</td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge partial">Partial</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+      </tr>
+      <tr>
+        <td>Custom AI model training</td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge partial">Enterprise</span></td>
+        <td><span class="badge partial">Enterprise</span></td>
+        <td><span class="badge no">No</span></td>
+      </tr>
+      <tr>
+        <td>SMB pricing (&lt;$100/mo)</td>
+        <td><span class="badge yes">Yes ($99)</span></td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge partial">Partial</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge yes">Yes</span></td>
+      </tr>
+      <tr>
+        <td>Payment fraud detection</td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge partial">Partial</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge yes">Yes</span></td>
+      </tr>
+      <tr>
+        <td>Multi-channel (Meta, TikTok)</td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+      </tr>
+      <tr>
+        <td>AI-plain-language recommendations</td>
+        <td><span class="badge yes">Yes</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+        <td><span class="badge no">No</span></td>
+      </tr>
+    </table>
+
+    <h3>Positioning Analysis</h3>
+    <div class="callout green">
+      <div class="callout-label">Strategic Position</div>
+      <p>ScroogeFrog occupies a defensible white space: Google Ads-specific fraud detection with AI-translated recommendations and refund automation, priced for SMB/mid-market. Its nearest competitors (ClickCease, TrafficGuard) have similar fraud detection but lack the AI recommendation layer and the Dataset Processor enterprise track.</p>
+    </div>
+
+    <h4>vs. ClickCease (Closest Competitor)</h4>
+    <p>Most direct rival — same price tier, same Google Ads focus. ScroogeFrog differentiates on the AI recommendation engine (action plans, not just reports), Dataset Processor, and disclosed ML models. ClickCease has a significant SEO/brand head start in English-speaking markets.</p>
+
+    <h4>vs. DoubleVerify / IAS</h4>
+    <p>Enterprise brand safety platforms operating at pre-bid via DSP integrations — different buyer, channel, and use case. No direct overlap.</p>
+
+    <h4>vs. Sift / Kount</h4>
+    <p>Account takeover and payment fraud tools for e-commerce/fintech — zero overlap with ad fraud. Adjacent expansion territory, not current competition.</p>
+  </div>
+
+  <!-- S7 -->
+  <div class="section" id="s7">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <h2 class="section-title">Use Cases</h2>
+    </div>
+
+    <h3>Current Core Use Cases</h3>
+
+    <h4>1. Performance Marketing Agency</h4>
+    <p>Pro plan ($499/mo) connects all client accounts via MCC. Fraud reports become a billable differentiator; refund letters convert detected waste into recoverable client budget.</p>
+
+    <h4>2. E-commerce Brand (Google Ads Heavy)</h4>
+    <p>At $50K/month spend, a 5% fraud rate = $2,500/month lost. ScroogeFrog at $99–$249/month pays for itself in days. AI recommendations translate fraud data into ROAS improvements without needing a data analyst.</p>
+
+    <h4>3. High-CPC Lead Gen (Legal, Finance, Healthcare)</h4>
+    <p>At $50–$200/click, a single blocked competitor click fraud session saves more than the product costs. Near-instant ROI — highest value-density use case on the platform.</p>
+
+    <h4>4. Affiliate / Ad Network (Dataset Processor)</h4>
+    <p>Submit 5M rows of publisher click data → get per-publisher fraud scores → terminate bad actors and clawback fraudulent payments. Enterprise use case, results-first pricing.</p>
+
+    <h4>5. B2B SaaS Demand Gen <span class="assume">Underserved</span></h4>
+    <p>Bot-filled demo form completions corrupt smart bidding signals and inflate pipeline data. ScroogeFrog's conversion layer is architecturally equipped for this — but it's not yet marketed toward this segment.</p>
+  </div>
+
+  <!-- S8 -->
+  <div class="section" id="s8">
+    <div class="section-header">
+      <span class="section-num">08</span>
+      <h2 class="section-title">Strengths & Weaknesses</h2>
+    </div>
+
+    <div class="swot-grid">
+      <div class="swot-cell s">
+        <div class="swot-label">Strengths</div>
+        <ul>
+          <li>Explicitly disclosed ML models (LSTM + GBM) — credibility signal</li>
+          <li>Refund letter automation — unique, high-value, defensible feature</li>
+          <li>Plain-language AI recommendations — democratizes fraud analysis</li>
+          <li>Dataset Processor creates a proprietary data flywheel</li>
+          <li>50% annual discount drives LTV and reduces churn</li>
+          <li>3-layer instrumentation (JS + Conversion + Server) is architecturally robust</li>
+          <li>EU legal entity (Estonia) — GDPR-credible for European customers</li>
+          <li>Results-first Dataset Processor pricing reduces sales friction</li>
+        </ul>
+      </div>
+      <div class="swot-cell w">
+        <div class="swot-label">Weaknesses</div>
+        <ul>
+          <li>Google Ads-only dependency — single-channel lock-in risk</li>
+          <li>No Meta, TikTok, Microsoft Ads support (disclosed gap)</li>
+          <li>Low brand awareness in English-speaking markets</li>
+          <li>No visible API documentation — limits developer-led adoption</li>
+          <li>No CRM / CDP integrations (Salesforce, HubSpot, Segment)</li>
+          <li>Multi-jurisdiction structure (EST/UA/SG) adds operational complexity</li>
+          <li>Small team likely — custom model training doesn't scale linearly with humans</li>
+          <li>Website is light on case studies and customer proof points</li>
+        </ul>
+      </div>
+      <div class="swot-cell o">
+        <div class="swot-label">Opportunities</div>
+        <ul>
+          <li>Multi-channel expansion (Meta Ads, TikTok Ads, LinkedIn)</li>
+          <li>API-first offering for developer/martech integrations</li>
+          <li>White-label product for large agencies and ad tech platforms</li>
+          <li>Expand Dataset Processor into programmatic DSPs and SSPs</li>
+          <li>Vertical SaaS (healthcare, legal, finance niche versions)</li>
+          <li>Build a fraud intelligence network across all clients' data</li>
+          <li>Add smart-bidding protection layer for Google's automated campaigns</li>
+        </ul>
+      </div>
+      <div class="swot-cell t">
+        <div class="swot-label">Threats</div>
+        <ul>
+          <li>Google could further internalize fraud protection (eliminating need)</li>
+          <li>ClickCease or TrafficGuard could add AI recommendations layer</li>
+          <li>Fraud tactics evolve faster than model retraining cycles</li>
+          <li>Ukraine development team creates geopolitical operational risk</li>
+          <li>Privacy regulations (iOS, cookieless) erode JS fingerprinting signals</li>
+          <li>Large martech platforms (HubSpot, Adobe) could bundle fraud detection</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- S9 -->
+  <div class="section" id="s9">
+    <div class="section-header">
+      <span class="section-num">09</span>
+      <h2 class="section-title">Opportunities for Expansion</h2>
+    </div>
+
+    <h3>Tier 1 — Near-Term (0–18 months)</h3>
+    <ul class="report-list check">
+      <li><strong>Multi-channel fraud detection:</strong> Meta Ads and TikTok Ads connectors — same JS tag, new API integrations. These channels have worse fraud and fewer dedicated tools than Google Ads.</li>
+      <li><strong>Fraud Intelligence Network:</strong> Anonymized IP/fingerprint blacklist shared across all clients. Classic network-effect moat — each new customer strengthens protection for all others.</li>
+      <li><strong>Lookalike Audience Poisoning Detection:</strong> Bots corrupting first-party audience data fed into Google/Meta's lookalike models — a sophisticated, underserved problem that distorts campaigns for months.</li>
+    </ul>
+
+    <h3>Tier 2 — Medium-Term (18–36 months)</h3>
+    <ul class="report-list check">
+      <li><strong>White-label / OEM:</strong> License the detection engine to agencies and martech vendors — high-margin, low-overhead revenue stream.</li>
+      <li><strong>API-first developer product:</strong> Per-call pricing (Sift model) to unlock integrations into ad servers, CDPs, and attribution tools.</li>
+      <li><strong>Smart Bidding Integrity Layer:</strong> Filter fraudulent conversion signals before they reach PMax/Smart Shopping's auto-optimization — high urgency, high WTP for large advertisers.</li>
+    </ul>
+
+    <h3>Tier 3 — Long-Term (3–5 years)</h3>
+    <ul class="report-list check">
+      <li><strong>Pre-bid ad verification:</strong> Compete with DoubleVerify/IAS by building fraud signals DSPs can integrate programmatically.</li>
+      <li><strong>Account-level fraud:</strong> Leverage behavioral fingerprinting for account takeover and fake registration — entering Sift/Kount territory.</li>
+      <li><strong>Compliance packaging:</strong> Fraud detection as a regulatory audit product for healthcare and legal advertisers facing ad targeting scrutiny.</li>
+    </ul>
+  </div>
+
+  <!-- S10 -->
+  <div class="section" id="s10">
+    <div class="section-header">
+      <span class="section-num">10</span>
+      <h2 class="section-title">Final Verdict</h2>
+    </div>
+
+    <h3>Scalability Assessment</h3>
+    <div class="score-grid">
+      <div class="score-item">
+        <div class="score-label">Product-Market Fit</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:75%"></div></div>
+        <div class="score-val">7.5 / 10</div>
+      </div>
+      <div class="score-item">
+        <div class="score-label">Technology Depth</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:70%"></div></div>
+        <div class="score-val">7.0 / 10</div>
+      </div>
+      <div class="score-item">
+        <div class="score-label">Competitive Moat</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:55%"></div></div>
+        <div class="score-val">5.5 / 10</div>
+      </div>
+      <div class="score-item">
+        <div class="score-label">Revenue Model</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:72%"></div></div>
+        <div class="score-val">7.2 / 10</div>
+      </div>
+      <div class="score-item">
+        <div class="score-label">Scale Potential</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:65%"></div></div>
+        <div class="score-val">6.5 / 10</div>
+      </div>
+      <div class="score-item">
+        <div class="score-label">Brand / Market Presence</div>
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:35%"></div></div>
+        <div class="score-val">3.5 / 10</div>
+      </div>
+    </div>
+
+    <h3>Why It Can Scale</h3>
+    <ul class="report-list check">
+      <li><strong>The problem is structurally growing.</strong> As Google pushes advertisers toward automated bidding (PMax, Smart Shopping, Demand Gen), human oversight of traffic quality is decreasing — making automated fraud detection more valuable, not less.</li>
+      <li><strong>Data flywheel is real.</strong> The Dataset Processor isn't just a service — it's a proprietary training data acquisition engine. Each enterprise engagement makes the core product better, which acquires more customers, which generates more data.</li>
+      <li><strong>Refund automation is a genuine wedge.</strong> No major competitor automates the Google Ads refund request process. This creates a sticky, recurring-value feature that's hard to replicate without deep Google Ads operational knowledge.</li>
+      <li><strong>Multi-jurisdiction structure is a feature, not a bug.</strong> Estonian entity gives EU credibility; Singapore gives APAC access; Ukrainian development keeps costs competitive. This structure is well-suited for a bootstrapped or lightly funded scale-up.</li>
+    </ul>
+
+    <h3>Why It May Struggle to Scale</h3>
+    <ul class="report-list cross">
+      <li><strong>Single-channel dependency is existential.</strong> Google Ads policy changes, further Google-native fraud protection, or a decline in Google Ads market share all directly threaten core revenue. Multi-channel expansion isn't optional — it's survival.</li>
+      <li><strong>Brand awareness gap is a silent killer.</strong> In the English-speaking SMB market, ClickCease has a 5+ year content marketing head start. Competing on SEO for terms like "click fraud protection" will be expensive and slow.</li>
+      <li><strong>Custom model training doesn't scale with headcount.</strong> The Dataset Processor workflow is fundamentally human-in-the-loop (feasibility review, column matching, client approval). Without significant automation, this becomes a bottleneck at scale.</li>
+      <li><strong>Privacy headwinds threaten the signal layer.</strong> iOS tracking restrictions, Chrome's evolving cookie policies, and server-side tagging adoption will erode the richness of client-side behavioral signals over the next 2–3 years — requiring investment in alternative signal sources (server-side, first-party, contextual).</li>
+    </ul>
+
+    <div class="verdict-bar">
+      <div class="verdict-title">Analyst Verdict</div>
+      <p class="verdict-text">ScroogeFrog AI Antifraud is a technically credible, strategically positioned product solving a real and growing problem. Its greatest strengths — the refund automation feature, Dataset Processor flywheel, and plain-language AI output — are genuinely differentiated and defensible in the near term. Its greatest risks — Google Ads monoculture, weak brand presence in English markets, and privacy-driven signal erosion — are structural and require proactive investment to address. If the team executes on multi-channel expansion and builds a fraud intelligence network, there is a clear path to a $20–50M ARR business. Without those moves, it risks becoming a profitable niche tool rather than a category-defining platform.</p>
+    </div>
+  </div>
+
+</div>
+
+<div class="report-footer">
+  Strategy Case Study · ScroogeFrog AI Antifraud · March 2026 · Sources: ai.scroogefrog.com + Industry Analysis · Assumptions labeled [INFERRED]
+</div>
+
+</body>
+</html>
